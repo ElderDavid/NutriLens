@@ -1,0 +1,84 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    name: Test and build APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.2'
+          cache: true
+          pub-cache: true
+
+      - name: Get Flutter packages
+        run: flutter pub get
+
+      - name: Analyze Flutter code
+        run: flutter analyze
+
+      - name: Run Flutter tests
+        run: flutter test
+
+      - name: Build Android release APK
+        run: flutter build apk --release
+
+      - name: Name APK
+        shell: bash
+        run: cp build/app/outputs/flutter-apk/app-release.apk "NutriLens-${GITHUB_REF_NAME}.apk"
+
+      - name: Upload downloadable APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: NutriLens-Android-${{ github.ref_name }}
+          path: NutriLens-${{ github.ref_name }}.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  publish-release:
+    name: Attach APK to GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build-apk
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download APK artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: NutriLens-Android-${{ github.ref_name }}
+          path: dist
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" dist/NutriLens-"$TAG_NAME".apk --clobber
+          else
+            gh release create "$TAG_NAME" dist/NutriLens-"$TAG_NAME".apk \
+              --verify-tag \
+              --title "NutriLens AI $TAG_NAME" \
+              --generate-notes
+          fi

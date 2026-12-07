@@ -2,6 +2,13 @@
 
 Aplicación Flutter Android, modular y offline-first para registro alimentario, nutrición económica y estimaciones transparentes.
 
+[![Compilación Android](https://github.com/ElderDavid/NutriLens/actions/workflows/android-apk.yml/badge.svg?branch=main)](https://github.com/ElderDavid/NutriLens/actions/workflows/android-apk.yml)
+
+## Descargar la app
+
+- Los APK de cada compilación aparecen como artefactos en [GitHub Actions](https://github.com/ElderDavid/NutriLens/actions/workflows/android-apk.yml). Abre una ejecución completada y descarga `NutriLens-Android-main`.
+- Al publicar una etiqueta `v*`, Actions adjunta el APK de lanzamiento a [GitHub Releases](https://github.com/ElderDavid/NutriLens/releases), donde queda disponible como descarga permanente.
+
 ## Estado
 
 Base inicial del MVP: perfil/metas orientativas, SQLite local, diario, catálogo Open Food Facts con caché offline, porciones editables, escáner de barras, registro de peso e interfaz para ideas económicas. El análisis de fotos requiere un backend seguro configurado. El cliente no lleva claves ni inventa resultados.
