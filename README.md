@@ -1,47 +1,38 @@
 # NutriLens AI
 
-Aplicación Flutter Android, modular y offline-first para registro alimentario, nutrición económica y estimaciones transparentes.
+Diario alimentario para Android con comidas cotidianas de La Guajira, búsqueda local y estimaciones de porciones.
 
-[![Compilación Android](https://github.com/ElderDavid/NutriLens/actions/workflows/android-apk.yml/badge.svg?branch=main)](https://github.com/ElderDavid/NutriLens/actions/workflows/android-apk.yml)
+**[Descargar la APK de Android](https://github.com/ElderDavid/NutriLens/releases/latest/download/NutriLens.apk)** · [Versiones](https://github.com/ElderDavid/NutriLens/releases) · [Compilaciones de GitHub Actions](https://github.com/ElderDavid/NutriLens/actions/workflows/android-apk.yml)
 
-## Descargar la app
+## Registrar una comida
 
-- Los APK de cada compilación aparecen como artefactos en [GitHub Actions](https://github.com/ElderDavid/NutriLens/actions/workflows/android-apk.yml). Abre una ejecución completada y descarga `NutriLens-Android-main`.
-- Al publicar una etiqueta `v*`, Actions adjunta el APK de lanzamiento a [GitHub Releases](https://github.com/ElderDavid/NutriLens/releases), donde queda disponible como descarga permanente.
+Desde **Diario → Registrar comida**, elige desayuno, almuerzo, cena o merienda. Añade un plato, ingredientes sueltos o un alimento propio. Toca una porción para cambiar sus gramos o multiplicar la cantidad. Marca **Guardar en Mis platos** para repetir tu combinación. El diario permite consultar fechas anteriores, editar o borrar comidas y ver la suma de los rangos de kcal consumidas.
 
-## Estado
+El catálogo local incluye arroz de fideos con queso y tajadas, carne guisada, guineo cocido, bollos, pescado con patacón, maduro con queso, salchipapas y otras comidas de casa y de barrio. **Ideas económicas** filtra combinaciones sencillas. Los productos empacados se consultan por nombre o código de barras en Open Food Facts y se conservan en caché. [Criterios y fuentes del catálogo](docs/catalogo.md)
 
-Base inicial del MVP: perfil/metas orientativas, SQLite local, diario, catálogo Open Food Facts con caché offline, porciones editables, escáner de barras, registro de peso e interfaz para ideas económicas. El análisis de fotos requiere un backend seguro configurado. El cliente no lleva claves ni inventa resultados.
+## Activar las fotos
 
-## Ejecutar
+El servidor de la APK ya está publicado. Añade **GROQ_API_KEY** como **Secret** en el Worker **nutrilens-vision** y despliega el cambio. La cámara y la galería están en **Registrar comida → Identificar por foto**. Cada resultado requiere revisión y confirmación antes de guardarse. [Activación paso a paso y privacidad](backend/README.md)
 
-Requiere Flutter SDK y Android SDK. Desde la raíz del proyecto:
+## Proyecto y pruebas
+
+Abre un clon de este repositorio como proyecto en Codex o Android Studio. Requiere Flutter y Android SDK. El flujo de CI fija las versiones de Flutter y Java para reproducir las compilaciones.
 
 ```sh
 flutter pub get
-flutter run
+flutter analyze
 flutter test
+node --test backend/tests/worker.test.mjs
+flutter run
 ```
 
-Android Studio y el SDK de Android están instalados en este equipo. El SDK Flutter usado para validar está en `C:\Users\Elder\Documents\Codex\f\bin\flutter.bat`.
+El código está organizado en dominio, almacenamiento SQLite, adaptadores remotos y pantallas de diario, perfil y peso. La migración desde la base inicial conserva los registros. El workflow compila un APK de cada cambio en main y publica el adjunto permanente al crear una etiqueta v*. Las versiones distribuidas desde 0.2 usan una firma persistente guardada en secretos de GitHub Actions. Android podría rechazar la actualización directa desde una APK 0.1 con firma temporal. Desinstalar borra los datos locales.
 
-Configura el backend real con `--dart-define=NUTRILENS_API_BASE_URL=https://...`. No pongas credenciales de proveedor en la app, en `--dart-define` ni en Git. Sin backend, el análisis fotográfico se reporta como no configurado.
+## Nutrición y próximos pasos
 
-## Arquitectura
+Las metas del perfil son orientativas para adultos y el diario funciona también sin configurar una meta. La variación en recetas y porciones limita la precisión de las estimaciones. El perfil, el peso, los favoritos y el diario se guardan localmente.
 
-- `core`: tema y utilidades.
-- `domain`: entidades y cálculo de objetivos.
-- `data/local`: almacenamiento SQLite y consultas.
-- `data/remote`: catálogo externo y adaptador intercambiable de fotos.
-- `features`: diario, perfil, búsqueda/escáner y peso.
-- `backend`: contrato e instrucciones para proveedor multimodal.
-
-## Nutrición y privacidad
-
-Las metas calóricas son rangos orientativos, requieren datos completos y no sustituyen evaluación profesional. El catálogo externo puede ser incompleto; el usuario revisa producto y porción. Una imagen solo sale del dispositivo tras solicitar la función y aceptar su envío al backend. El servidor debe usar TLS, validar tamaño y formato, limitar uso, no guardar imágenes por defecto, minimizar registros y custodiar secretos fuera del código. La sincronización futura será opcional, con consentimiento, exportación y borrado.
-
-El MVP se limita a adultos y evita objetivos inferiores a un umbral conservador. No sirve para necesidades clínicas, embarazo ni trastornos alimentarios; en esas situaciones, orientar a atención profesional.
-
-## Roadmap
-
-MVP: perfil, diario, búsqueda, fotos por backend, porciones corregibles, barras, ideas económicas colombianas y peso. Luego: voz, recetas, lista de compras, antojos, sueño y actividad. Validar licencias y fuentes nutricionales colombianas, accesibilidad, seguridad y usabilidad antes de publicar. Sincronización opcional en una fase posterior.
+- **Voz y recetas**. Revisar una transcripción antes de añadir ingredientes y calcular porciones por receta.
+- **Compras**. Convertir recetas elegidas en una lista editable por cantidades.
+- **Antojos, sueño y actividad**. Incorporar registros opcionales y tendencias descriptivas.
+- **Sincronización opcional**. Diseñar exportación, borrado y consentimiento antes de añadir copias remotas.

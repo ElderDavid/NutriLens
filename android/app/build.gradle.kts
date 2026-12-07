@@ -29,11 +29,21 @@ android {
         versionName = flutter.versionName
     }
 
+    val signingPath = System.getenv("SIGNING_STORE_PATH")
+    signingConfigs {
+        if (signingPath != null) {
+            create("distribution") {
+                storeFile = file(signingPath)
+                storePassword = System.getenv("SIGNING_PASSWORD")
+                keyAlias = "nutrilens"
+                keyPassword = storePassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (signingPath != null) "distribution" else "debug")
         }
     }
 }

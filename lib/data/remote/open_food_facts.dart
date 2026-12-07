@@ -6,6 +6,8 @@ class OpenFoodFactsSource {
   OpenFoodFactsSource({http.Client? client}) : _client = client ?? http.Client();
   final http.Client _client;
 
+  void close() => _client.close();
+
   Future<Food?> byBarcode(String barcode) async {
     final uri = Uri.https('world.openfoodfacts.org', '/api/v2/product/$barcode',
       {'fields': 'code,product_name,brands,nutriments'});

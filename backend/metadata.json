@@ -1,0 +1,28 @@
+{
+  "main_module": "worker.mjs",
+  "compatibility_date": "2026-06-01",
+  "observability": {
+    "enabled": false
+  },
+  "keep_bindings": ["secret_text"],
+  "bindings": [
+    {
+      "type": "ratelimit",
+      "name": "PER_CLIENT",
+      "namespace_id": "812101",
+      "simple": {
+        "limit": 4,
+        "period": 60
+      }
+    },
+    {
+      "type": "ratelimit",
+      "name": "ALL_PHOTOS",
+      "namespace_id": "812102",
+      "simple": {
+        "limit": 20,
+        "period": 60
+      }
+    }
+  ]
+}

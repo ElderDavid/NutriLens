@@ -1,14 +1,11 @@
-import 'dart:io';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../core/theme.dart';
 import '../../data/local/app_database.dart';
-import '../../data/remote/open_food_facts.dart';
-import '../../data/remote/photo_estimator.dart';
-import '../../domain/food/food.dart';
+import '../../domain/food/meal.dart';
+import '../diary/catalog_screen.dart';
+import '../diary/meal_editor.dart';
 import '../profile/profile_screen.dart';
 import '../weight/weight_screen.dart';
 
@@ -16,212 +13,210 @@ class HomeScreen extends StatefulWidget {
   const HomeScreen({required this.database, super.key});
   final AppDatabase database;
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  State<HomeScreen> createState() => _HomeState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
-  final _search = TextEditingController();
-  final _remote = OpenFoodFactsSource();
-  List<Food> _results = [];
-  List<Map<String, Object?>> _entries = [];
-  Map<String, Object?>? _profile;
-  bool _loading = false;
-  int _tab = 0;
-
+class _HomeState extends State<HomeScreen> {
+  DateTime day = DateUtils.dateOnly(DateTime.now());
+  List<DiaryMeal> entries = [];
+  Map<String, Object?>? profile;
+  int tab = 0;
+  bool loading = true;
   @override
-  void initState() { super.initState(); _refresh(); }
-
-  Future<void> _refresh() async {
-    final results = await Future.wait([widget.database.todayEntries(), widget.database.readProfile()]);
-    if (!mounted) return;
-    setState(() { _entries = results[0] as List<Map<String, Object?>>; _profile = results[1] as Map<String, Object?>?; });
+  void initState() {
+    super.initState();
+    refresh();
   }
 
-  Future<void> _searchFoods(String value) async {
-    if (value.trim().length < 2) return;
-    setState(() => _loading = true);
-    try {
-      final local = await widget.database.foods(value.trim());
-      final remote = await _remote.search(value.trim());
-      for (final food in remote) { await widget.database.cacheFood(food.toMap()); }
-      if (!mounted) return;
-      setState(() => _results = [...local.map(Food.fromMap), ...remote.where((item) => !local.any((cached) => cached['barcode'] == item.barcode))]);
-    } catch (_) {
-      if (!mounted) return;
-      final local = await widget.database.foods(value.trim());
-      if (!mounted) return;
-      setState(() => _results = local.map(Food.fromMap).toList());
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sin conexión: mostrando alimentos guardados.')));
-    } finally { if (mounted) setState(() => _loading = false); }
-  }
-
-  Future<void> _scanBarcode() async {
-    final barcode = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => const _BarcodeScreen()));
-    if (barcode == null || !mounted) return;
-    try {
-      final food = await _remote.byBarcode(barcode);
-      if (food == null) throw StateError('No encontrado');
-      await widget.database.cacheFood(food.toMap());
-      if (mounted) await _addFood(food);
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No encontramos información nutricional para este código.')));
+  Future<void> refresh() async {
+    final selected = day;
+    final rows = await widget.database.entries(selected);
+    final p = await widget.database.readProfile();
+    if (mounted && selected == day) {
+      setState(() {
+        entries = rows;
+        profile = p;
+        loading = false;
+      });
     }
   }
 
-  Future<void> _scanPhoto() async {
-    final consent = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
-      title: const Text('Enviar una foto para analizarla'),
-      content: const Text('La imagen se enviará al backend configurado para estimar ingredientes y porciones. No continúes si prefieres mantenerla solo en tu dispositivo.'),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-        FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Continuar')),
-      ],
-    ));
-    if (consent != true || !mounted) return;
-    final photo = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 1600, imageQuality: 82);
-    if (photo == null || !mounted) return;
-    try {
-      final estimate = await BackendPhotoEstimator().estimate(File(photo.path));
-      if (!mounted) return;
-      await showDialog<void>(context: context, builder: (context) => AlertDialog(
-        title: const Text('Revisa la estimación'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(estimate.notice), ...estimate.items.map((item) => ListTile(
-            title: Text(item.name),
-            subtitle: Text('${item.gramsLow}–${item.gramsHigh} g · ${item.kcalLow}–${item.kcalHigh} kcal'),
-            trailing: IconButton(tooltip: 'Elegir porción y agregar', icon: const Icon(Icons.add_circle_outline), onPressed: () async {
-              final food = Food(name: item.name,
-                kcalPer100g: ((item.kcalLow + item.kcalHigh) / 2) * 100 / ((item.gramsLow + item.gramsHigh) / 2),
-                proteinPer100g: 0, carbsPer100g: 0, fatPer100g: 0, source: 'Rango estimado por IA');
-              final grams = await _portionDialog(food);
-              if (grams == null) return;
-              await widget.database.addEntry(label: '${item.name} · estimación', grams: grams, calories: food.caloriesFor(grams).toDouble());
-              if (context.mounted) Navigator.pop(context);
-              await _refresh();
-            }),
-          )),
-        ]),
-        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cerrar'))],
-      ));
-    } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error is StateError ? error.message : 'No se pudo analizar la foto.')));
+  void selectDay(DateTime value) {
+    setState(() {
+      day = DateUtils.dateOnly(value);
+      entries = [];
+      loading = true;
+    });
+    refresh();
+  }
+
+  Future<void> calendar() async {
+    final picked = await showDatePicker(
+        context: context,
+        initialDate: day,
+        firstDate: DateTime(2000),
+        lastDate: DateTime.now());
+    if (picked != null && mounted) selectDay(picked);
+  }
+
+  Future<void> editor({Meal? initial, DiaryMeal? existing}) async {
+    final changed = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(
+            builder: (_) => MealEditor(widget.database, day,
+                initial: initial, existing: existing)));
+    if (changed == true && mounted) await refresh();
+  }
+
+  Future<void> browse() async {
+    final meal = await Navigator.push<Meal>(context,
+        MaterialPageRoute(builder: (_) => CatalogScreen(widget.database)));
+    if (meal != null && mounted) {
+      setState(() => tab = 0);
+      await editor(initial: meal);
     }
   }
 
-  Future<void> _addFood(Food food) async {
-    final grams = await _portionDialog(food);
-    if (grams == null) return;
-    await widget.database.addEntry(label: food.name, grams: grams, calories: food.caloriesFor(grams).toDouble());
-    await _refresh();
-  }
-
-  Future<double?> _portionDialog(Food food) {
-    final controller = TextEditingController(text: '100');
-    return showDialog<double>(context: context, builder: (context) => AlertDialog(
-      title: Text(food.name),
-      content: TextField(controller: controller, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Porción en gramos')),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
-        FilledButton(onPressed: () { final grams = double.tryParse(controller.text.replaceAll(',', '.')); Navigator.pop(context, grams != null && grams > 0 ? grams : null); }, child: const Text('Agregar')),
-      ],
-    ));
-  }
-
-  int get _todayKcal => _entries.fold<int>(0, (sum, item) => sum + (item['kcal'] as num).round());
-  int? get _goal => _profile?['goal_kcal'] as int?;
-  String? get _goalRange {
-    final low = _profile?['goal_low'] as int?;
-    final high = _profile?['goal_high'] as int?;
-    return low == null || high == null ? null : '$low–$high';
+  Future<void> remove(DiaryMeal e) async {
+    final yes = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+                title: const Text('¿Borrar esta comida?'),
+                content: Text(e.meal.title),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      child: const Text('Cancelar')),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(ctx, true),
+                      child: const Text('Borrar'))
+                ]));
+    if (yes == true) {
+      await widget.database.deleteMeal(e.id);
+      await refresh();
+    }
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Row(children: [
-      Container(width: 34, height: 34, decoration: BoxDecoration(color: lime, borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.eco_rounded, color: ink, size: 21)),
-      const SizedBox(width: 10), const Text('NutriLens', style: TextStyle(fontWeight: FontWeight.w800)),
-    ]), actions: [IconButton(tooltip: 'Perfil y objetivo', onPressed: () async {
-      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProfileScreen(database: widget.database)));
-      await _refresh();
-    }, icon: const Icon(Icons.person_outline_rounded))]),
-    body: _tab == 1 ? _searchBody() : _tab == 2 ? WeightScreen(database: widget.database) : _homeBody(),
-    floatingActionButton: _tab == 0 ? FloatingActionButton.extended(onPressed: _scanPhoto, icon: const Icon(Icons.photo_camera_outlined), label: const Text('Foto')) : null,
-    bottomNavigationBar: NavigationBar(selectedIndex: _tab, onDestinationSelected: (index) => setState(() => _tab = index), destinations: const [
-      NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Hoy'),
-      NavigationDestination(icon: Icon(Icons.search_rounded), label: 'Alimentos'),
-      NavigationDestination(icon: Icon(Icons.monitor_weight_outlined), label: 'Peso'),
-    ]),
-  );
-
-  Widget _homeBody() => RefreshIndicator(onRefresh: _refresh, child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 96), children: [
-    Text(DateFormat('EEEE, d MMMM', 'es_CO').format(DateTime.now()), style: TextStyle(color: Colors.grey.shade700)),
-    Text('Tu día, a tu ritmo.', style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: ink, fontWeight: FontWeight.w800)),
-    const SizedBox(height: 18), _calorieCard(), const SizedBox(height: 20),
-    Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-      Text('Registro de hoy', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: ink, fontWeight: FontWeight.w700)),
-      Text('${_entries.length} alimentos', style: TextStyle(color: Colors.grey.shade600)),
-    ]),
-    const SizedBox(height: 8),
-    if (_entries.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(20), child: Text('Tu diario está vacío. Busca un alimento o toma una foto para empezar.'))),
-    ..._entries.map((entry) => Card(child: ListTile(
-      leading: const CircleAvatar(backgroundColor: Color(0xFFEAF1E8), child: Icon(Icons.restaurant_outlined, color: leaf)),
-      title: Text(entry['label'] as String), subtitle: Text('${(entry['grams'] as num).round()} g'),
-      trailing: Text('${(entry['kcal'] as num).round()} kcal', style: const TextStyle(fontWeight: FontWeight.w700, color: ink)),
-    ))),
-    const SizedBox(height: 14), _budgetMealsCard(),
-  ]));
-
-  Widget _calorieCard() => Card(color: ink, child: Padding(padding: const EdgeInsets.all(22), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    const Text('CONSUMO REGISTRADO', style: TextStyle(color: Colors.white70, letterSpacing: 1, fontWeight: FontWeight.w700, fontSize: 11)),
-    const SizedBox(height: 9), Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-      Text('$_todayKcal', style: const TextStyle(color: Colors.white, fontSize: 38, fontWeight: FontWeight.w800, height: 1)),
-      const Padding(padding: EdgeInsets.only(bottom: 4, left: 6), child: Text('kcal', style: TextStyle(color: Colors.white70))),
-    const Spacer(), if (_goal != null) Text('$_goalRange kcal · guía', style: const TextStyle(color: Colors.white70)),
-    ]),
-    const SizedBox(height: 17),
-    if (_goal == null)
-      const Text('Configura tu perfil para obtener un rango orientativo.', style: TextStyle(color: Colors.white70))
-    else ...[
-      ClipRRect(borderRadius: BorderRadius.circular(12), child: LinearProgressIndicator(value: (_todayKcal / _goal!).clamp(0, 1), minHeight: 9, backgroundColor: Colors.white24, color: lime)),
-      const SizedBox(height: 12),
-      const Text('Guía orientativa · ajusta porciones según tu experiencia', style: TextStyle(color: Colors.white70, fontSize: 12)),
-    ],
-  ])));
-
-  Widget _budgetMealsCard() => Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    const Row(children: [Icon(Icons.savings_outlined, color: leaf), SizedBox(width: 8), Text('Comer rico, cuidar el bolsillo', style: TextStyle(color: ink, fontWeight: FontWeight.w700))]),
-    const SizedBox(height: 10), const Text('Combina alimentos cotidianos: huevo, lentejas, arroz, fríjoles y papa.'),
-    const SizedBox(height: 8), TextButton(onPressed: () => showModalBottomSheet<void>(context: context, showDragHandle: true, builder: (context) => const SafeArea(child: Padding(padding: EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('Ideas para combinar', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)), SizedBox(height: 12),
-      Text('• Arroz, lentejas y huevo.\n• Papa, fríjoles y hogao.\n• Arepa, huevo y fruta de temporada.'), SizedBox(height: 10),
-      Text('Ajusta cantidades a tu apetito y presupuesto. Estas ideas no son un plan clínico.'),
-    ])))), child: const Text('Ver ideas económicas')),
-  ])));
-
-  Widget _searchBody() => ListView(padding: const EdgeInsets.all(20), children: [
-    Text('Busca lo que comiste', style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: ink, fontWeight: FontWeight.w800)),
-    const SizedBox(height: 14), TextField(controller: _search, onSubmitted: _searchFoods,
-      decoration: InputDecoration(hintText: 'Ej. arepa, yogur, lentejas', prefixIcon: const Icon(Icons.search),
-        suffixIcon: IconButton(icon: const Icon(Icons.barcode_reader), tooltip: 'Escanear código de barras', onPressed: _scanBarcode))),
-    const SizedBox(height: 8), if (_loading) const LinearProgressIndicator(),
-    if (_results.isEmpty && !_loading) const Padding(padding: EdgeInsets.all(18), child: Text('Busca en el catálogo en línea. Los alimentos consultados quedarán disponibles sin conexión.')),
-    ..._results.map((food) => Card(child: ListTile(
-      title: Text(food.name, maxLines: 2, overflow: TextOverflow.ellipsis),
-      subtitle: Text('${food.kcalPer100g.round()} kcal / 100 g · ${food.source}${food.brand == null ? '' : ' · ${food.brand}'}'),
-      trailing: IconButton(icon: const Icon(Icons.add_circle_outline, color: leaf), onPressed: () => _addFood(food)),
-    ))),
-  ]);
-
-  @override
-  void dispose() { _search.dispose(); super.dispose(); }
-}
-
-class _BarcodeScreen extends StatelessWidget {
-  const _BarcodeScreen();
-  @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Escanear producto')),
-    body: MobileScanner(onDetect: (capture) {
-      final code = capture.barcodes.firstOrNull?.rawValue;
-      if (code != null && context.mounted) Navigator.pop(context, code);
-    }));
+      appBar: AppBar(
+          title: const Text('NutriLens',
+              style: TextStyle(fontWeight: FontWeight.w800)),
+          actions: [
+            IconButton(
+                tooltip: 'Perfil y objetivo',
+                icon: const Icon(Icons.person_outline),
+                onPressed: () async {
+                  await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) =>
+                              ProfileScreen(database: widget.database)));
+                  if (mounted) await refresh();
+                })
+          ]),
+      body: tab == 2 ? WeightScreen(database: widget.database) : diary(),
+      floatingActionButton: tab == 0
+          ? FloatingActionButton.extended(
+              onPressed: () => editor(),
+              icon: const Icon(Icons.add),
+              label: const Text('Registrar comida'))
+          : null,
+      bottomNavigationBar: NavigationBar(
+          selectedIndex: tab,
+          onDestinationSelected: (i) {
+            if (i == 1) {
+              browse();
+            } else {
+              setState(() => tab = i);
+            }
+          },
+          destinations: const [
+            NavigationDestination(
+                icon: Icon(Icons.today_outlined), label: 'Diario'),
+            NavigationDestination(
+                icon: Icon(Icons.restaurant_menu), label: 'Alimentos'),
+            NavigationDestination(
+                icon: Icon(Icons.monitor_weight_outlined), label: 'Peso')
+          ]));
+  Widget diary() {
+    final today = DateUtils.isSameDay(day, DateTime.now());
+    final total = Meal('', entries.expand((e) => e.meal.parts).toList());
+    final goalLow = profile?['goal_low'], goalHigh = profile?['goal_high'];
+    return RefreshIndicator(
+        onRefresh: refresh,
+        child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 104),
+            children: [
+              Row(children: [
+                IconButton(
+                    tooltip: 'Día anterior',
+                    onPressed: () =>
+                        selectDay(DateTime(day.year, day.month, day.day - 1)),
+                    icon: const Icon(Icons.chevron_left)),
+                Expanded(
+                    child: TextButton.icon(
+                        onPressed: calendar,
+                        icon:
+                            const Icon(Icons.calendar_today_outlined, size: 17),
+                        label: Text(
+                            '${today ? 'Hoy · ' : ''}${DateFormat('d MMM yyyy', 'es_CO').format(day)}'))),
+                IconButton(
+                    tooltip: 'Día siguiente',
+                    onPressed: today
+                        ? null
+                        : () => selectDay(
+                            DateTime(day.year, day.month, day.day + 1)),
+                    icon: const Icon(Icons.chevron_right))
+              ]),
+              Card(
+                  color: ink,
+                  child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Consumo registrado',
+                                style: TextStyle(color: Colors.white70)),
+                            Text(loading ? '…' : total.calories,
+                                style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 32,
+                                    fontWeight: FontWeight.bold)),
+                            if (goalLow != null && goalHigh != null)
+                              Text(
+                                  'Objetivo orientativo · $goalLow–$goalHigh kcal',
+                                  style:
+                                      const TextStyle(color: Colors.white70)),
+                          ]))),
+              if (loading)
+                const LinearProgressIndicator()
+              else if (entries.isEmpty)
+                const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: Text(
+                        'Aún no hay comidas en este día. Toca Registrar comida para comenzar.')),
+              for (final group in {
+                ...mealTimes,
+                ...entries.map((e) => e.category)
+              })
+                if (entries.any((e) => e.category == group)) ...[
+                  Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 18, 4, 4),
+                      child: Text(group,
+                          style: Theme.of(context).textTheme.titleLarge)),
+                  for (final e in entries.where((e) => e.category == group))
+                    Card(
+                        child: ListTile(
+                            title: Text(e.meal.title),
+                            onTap: () => editor(existing: e),
+                            subtitle: Text(
+                                '${e.meal.calories} · ${DateFormat('HH:mm').format(e.time)}\n${e.meal.parts.map((p) => p.name).join(', ')}'),
+                            trailing: IconButton(
+                                tooltip: 'Borrar comida',
+                                icon: const Icon(Icons.delete_outline),
+                                onPressed: () => remove(e)))),
+                ],
+            ]));
+  }
 }

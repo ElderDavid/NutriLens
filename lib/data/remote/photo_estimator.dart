@@ -1,60 +1,89 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 import 'package:http/http.dart' as http;
-
-class EstimatedItem {
-  const EstimatedItem({required this.name, required this.gramsLow,
-    required this.gramsHigh, required this.kcalLow, required this.kcalHigh});
-  final String name;
-  final int gramsLow;
-  final int gramsHigh;
-  final int kcalLow;
-  final int kcalHigh;
-}
-
-class FoodEstimate {
-  const FoodEstimate({required this.items, required this.notice});
-  final List<EstimatedItem> items;
-  final String notice;
-}
+import 'package:http_parser/http_parser.dart';
+import '../../domain/food/meal.dart';
 
 abstract interface class PhotoEstimator {
-  Future<FoodEstimate> estimate(File image);
+  Future<List<Portion>> estimate(File image);
 }
 
-/// Production adapter: provider credentials stay on the server.
 class BackendPhotoEstimator implements PhotoEstimator {
-  BackendPhotoEstimator({http.Client? client, String? baseUrl})
-    : _client = client ?? http.Client(),
-      _baseUrl = baseUrl ?? const String.fromEnvironment('NUTRILENS_API_BASE_URL');
-  final http.Client _client;
-  final String _baseUrl;
+  const BackendPhotoEstimator();
+  static const endpoint = String.fromEnvironment('NUTRILENS_API_BASE_URL',
+      defaultValue: 'https://nutrilens-vision.elder0299.workers.dev');
 
   @override
-  Future<FoodEstimate> estimate(File image) async {
-    if (_baseUrl.isEmpty) throw StateError('El análisis por foto no está configurado.');
-    final request = http.MultipartRequest('POST', Uri.parse('$_baseUrl/v1/food-estimates'))
-      ..files.add(await http.MultipartFile.fromPath('image', image.path));
-    final response = await http.Response.fromStream(await _client.send(request));
-    if (response.statusCode != 200) throw HttpException('No se pudo estimar la comida.');
-    final json = jsonDecode(response.body) as Map<String, dynamic>;
-    if (json['estimate_kind'] != 'estimate' || json['provider'] == 'mock') {
-      throw const FormatException('El servidor no devolvió una estimación verificable.');
+  Future<List<Portion>> estimate(File image) async {
+    final uri = Uri.parse(endpoint).resolve('/v1/food-estimates');
+    if (uri.scheme != 'https') throw StateError('El servidor requiere HTTPS.');
+    // Export only pixels. This removes camera EXIF (including GPS) before upload.
+    final codec = await ui.instantiateImageCodec(await image.readAsBytes());
+    final frame = await codec.getNextFrame();
+    codec.dispose();
+    final pixels = await frame.image.toByteData(format: ui.ImageByteFormat.png);
+    frame.image.dispose();
+    if (pixels == null || pixels.lengthInBytes > 3 * 1024 * 1024) {
+      throw StateError('Prueba con una foto más pequeña.');
     }
-    final items = (json['items'] as List<dynamic>).map((value) {
-      final item = value as Map<String, dynamic>;
-      return EstimatedItem(name: item['name'] as String,
-        gramsLow: item['grams_low'] as int, gramsHigh: item['grams_high'] as int,
-        kcalLow: item['kcal_low'] as int, kcalHigh: item['kcal_high'] as int);
-    }).toList();
-    return FoodEstimate(items: items,
-      notice: 'Estimación visual: revisa ingredientes y porciones antes de guardar.');
+    final request = http.MultipartRequest('POST', uri)
+      ..followRedirects = false
+      ..files.add(http.MultipartFile.fromBytes('image',
+          pixels.buffer.asUint8List(pixels.offsetInBytes, pixels.lengthInBytes),
+          filename: 'plato.png', contentType: MediaType('image', 'png')));
+    final client = http.Client();
+    try {
+      final response = await client
+          .send(request)
+          .then(http.Response.fromStream)
+          .timeout(const Duration(seconds: 45));
+      if (response.statusCode != 200) {
+        throw StateError(switch (response.statusCode) {
+          503 => 'El servidor de fotos necesita una clave de Groq activa.',
+          429 => 'Se alcanzó el límite de fotos. Intenta más tarde.',
+          413 => 'La imagen es demasiado grande.',
+          _ => 'No se pudo analizar la foto. Puedes registrar el plato a mano.',
+        });
+      }
+      return parsePhotoEstimate(jsonDecode(utf8.decode(response.bodyBytes)));
+    } finally {
+      client.close();
+    }
   }
 }
 
-/// Synthetic fixture for tests only. Never represents image recognition.
-class MockPhotoEstimator implements PhotoEstimator {
-  @override
-  Future<FoodEstimate> estimate(File image) async => const FoodEstimate(
-    items: [], notice: 'MOCK DE PRUEBA: sin reconocimiento de imagen.');
+List<Portion> parsePhotoEstimate(dynamic data) {
+  if (data is! Map ||
+      data['estimate_kind'] != 'estimate' ||
+      data['provider'] is! String ||
+      data['provider'] == 'mock' ||
+      data['items'] is! List ||
+      (data['items'] as List).length > 16) {
+    throw const FormatException('Estimación inválida');
+  }
+  return (data['items'] as List).map((row) {
+    if (row is! Map ||
+        row['name'] is! String ||
+        (row['name'] as String).trim().isEmpty) {
+      throw const FormatException('Alimento inválido');
+    }
+    int read(String key, int min, int max) {
+      final value = row[key];
+      if (value is! int || value < min || value > max) {
+        throw const FormatException('Rango inválido');
+      }
+      return value;
+    }
+
+    final g = read('grams_low', 1, 3000);
+    final k = read('kcal_low', 0, 10000);
+    return Portion(
+        row['name'],
+        g.toDouble(),
+        read('grams_high', g, 3000).toDouble(),
+        k.toDouble(),
+        read('kcal_high', k, 10000).toDouble(),
+        'Estimación por foto');
+  }).toList();
 }
