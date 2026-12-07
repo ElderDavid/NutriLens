@@ -118,6 +118,21 @@ class _CatalogState extends State<CatalogScreen> {
                     selected: tab == label,
                     onSelected: (_) => setState(() => tab = label))
             ]),
+            const Divider(),
+            TextButton.icon(
+                onPressed: () async {
+                  final item = await Navigator.push<Meal>(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => ProductsScreen(widget.db)));
+                  if (item != null && mounted) choose(item);
+                },
+                icon: const Icon(Icons.barcode_reader),
+                label: const Text('Buscar o escanear producto empacado')),
+            TextButton.icon(
+                onPressed: custom,
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('Ingresar alimento propio')),
             if (tab == 'Platos') ...[
               Align(
                   alignment: Alignment.centerLeft,
@@ -174,20 +189,5 @@ class _CatalogState extends State<CatalogScreen> {
                       for (final m in hits) tile(m)
                     ]);
                   }),
-            const Divider(),
-            TextButton.icon(
-                onPressed: () async {
-                  final item = await Navigator.push<Meal>(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => ProductsScreen(widget.db)));
-                  if (item != null && mounted) choose(item);
-                },
-                icon: const Icon(Icons.barcode_reader),
-                label: const Text('Buscar o escanear producto empacado')),
-            TextButton.icon(
-                onPressed: custom,
-                icon: const Icon(Icons.edit_outlined),
-                label: const Text('Ingresar alimento propio')),
           ]));
 }
