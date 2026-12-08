@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 import '../../domain/food/meal.dart';
+import '../local/caribbean_catalog.dart';
 
 abstract interface class PhotoEstimator {
   Future<List<Portion>> estimate(File image);
@@ -77,13 +78,14 @@ List<Portion> parsePhotoEstimate(dynamic data) {
     }
 
     final g = read('grams_low', 1, 3000);
-    final k = read('kcal_low', 0, 10000);
-    return Portion(
-        row['name'],
-        g.toDouble(),
-        read('grams_high', g, 3000).toDouble(),
-        k.toDouble(),
-        read('kcal_high', k, 10000).toDouble(),
-        'Estimación por foto');
+    final high = read('grams_high', g, 3000);
+    final id = row['catalog_id'];
+    if (id is String && ingredients.containsKey(id)) {
+      return catalogPortion(id, g.toDouble(), high.toDouble(), fromPhoto: true);
+    }
+    final k = read('kcal_low', 0, 30000);
+    return Portion(row['name'], g.toDouble(), high.toDouble(), k.toDouble(),
+        read('kcal_high', k, 30000).toDouble(), 'Estimación visual',
+        fromPhoto: true);
   }).toList();
 }

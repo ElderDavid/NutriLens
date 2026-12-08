@@ -59,13 +59,15 @@ class _HomeState extends State<HomeScreen> {
     if (picked != null && mounted) selectDay(picked);
   }
 
-  Future<void> editor({Meal? initial, DiaryMeal? existing}) async {
+  Future<bool> editor(
+      {Meal? initial, DiaryMeal? existing, bool startPhoto = false}) async {
     final changed = await Navigator.push<bool>(
         context,
         MaterialPageRoute(
             builder: (_) => MealEditor(widget.database, day,
-                initial: initial, existing: existing)));
+                initial: initial, existing: existing, startPhoto: startPhoto)));
     if (changed == true && mounted) await refresh();
+    return changed == true;
   }
 
   Future<void> browse() async {
@@ -115,27 +117,22 @@ class _HomeState extends State<HomeScreen> {
                   if (mounted) await refresh();
                 })
           ]),
-      body: tab == 2 ? WeightScreen(database: widget.database) : diary(),
-      floatingActionButton: tab == 0
-          ? FloatingActionButton.extended(
-              onPressed: () => editor(),
-              icon: const Icon(Icons.add),
-              label: const Text('Registrar comida'))
-          : null,
+      body: switch (tab) {
+        1 => CatalogScreen(widget.database, onSelect: (meal) async {
+            final saved = await editor(initial: meal);
+            if (saved && mounted) setState(() => tab = 0);
+          }),
+        2 => WeightScreen(database: widget.database),
+        _ => diary(),
+      },
       bottomNavigationBar: NavigationBar(
           selectedIndex: tab,
-          onDestinationSelected: (i) {
-            if (i == 1) {
-              browse();
-            } else {
-              setState(() => tab = i);
-            }
-          },
+          onDestinationSelected: (i) => setState(() => tab = i),
           destinations: const [
             NavigationDestination(
                 icon: Icon(Icons.today_outlined), label: 'Diario'),
             NavigationDestination(
-                icon: Icon(Icons.restaurant_menu), label: 'Alimentos'),
+                icon: Icon(Icons.restaurant_menu), label: 'Catálogo'),
             NavigationDestination(
                 icon: Icon(Icons.monitor_weight_outlined), label: 'Peso')
           ]));
@@ -169,8 +166,11 @@ class _HomeState extends State<HomeScreen> {
                             DateTime(day.year, day.month, day.day + 1)),
                     icon: const Icon(Icons.chevron_right))
               ]),
+              const Text('Mi diario', style: displayTitle),
+              const SizedBox(height: 14),
               Card(
-                  color: ink,
+                  margin: EdgeInsets.zero,
+                  color: leaf,
                   child: Padding(
                       padding: const EdgeInsets.all(20),
                       child: Column(
@@ -181,21 +181,40 @@ class _HomeState extends State<HomeScreen> {
                             Text(loading ? '…' : total.calories,
                                 style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 32,
-                                    fontWeight: FontWeight.bold)),
+                                    fontSize: 39,
+                                    fontFamily: 'serif')),
+                            Text(
+                                '${entries.length} ${entries.length == 1 ? 'comida' : 'comidas'} · rango estimado',
+                                style: const TextStyle(color: Colors.white)),
                             if (goalLow != null && goalHigh != null)
                               Text(
                                   'Objetivo orientativo · $goalLow–$goalHigh kcal',
                                   style:
                                       const TextStyle(color: Colors.white70)),
                           ]))),
+              const SizedBox(height: 12),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                FilledButton.icon(
+                    onPressed: () => editor(startPhoto: true),
+                    icon: const Icon(Icons.camera_alt_outlined),
+                    style: FilledButton.styleFrom(
+                        backgroundColor: apricot, foregroundColor: ink),
+                    label: const Text('Por foto')),
+                OutlinedButton.icon(
+                    onPressed: browse,
+                    icon: const Icon(Icons.menu_book_outlined),
+                    label: const Text('Por catálogo')),
+              ]),
+              const SizedBox(height: 24),
+              Text(today ? 'Comidas de hoy' : 'Comidas del día',
+                  style: sectionTitle),
               if (loading)
                 const LinearProgressIndicator()
               else if (entries.isEmpty)
                 const Padding(
                     padding: EdgeInsets.symmetric(vertical: 24),
                     child: Text(
-                        'Aún no hay comidas en este día. Toca Registrar comida para comenzar.')),
+                        'Aún no hay comidas en este día. Elige foto o catálogo para registrar la primera.')),
               for (final group in {
                 ...mealTimes,
                 ...entries.map((e) => e.category)
@@ -212,10 +231,23 @@ class _HomeState extends State<HomeScreen> {
                             onTap: () => editor(existing: e),
                             subtitle: Text(
                                 '${e.meal.calories} · ${DateFormat('HH:mm').format(e.time)}\n${e.meal.parts.map((p) => p.name).join(', ')}'),
-                            trailing: IconButton(
-                                tooltip: 'Borrar comida',
-                                icon: const Icon(Icons.delete_outline),
-                                onPressed: () => remove(e)))),
+                            trailing: PopupMenuButton<String>(
+                                tooltip: 'Opciones de ${e.meal.title}',
+                                onSelected: (action) {
+                                  if (action == 'repeat') {
+                                    editor(initial: e.meal);
+                                  } else {
+                                    remove(e);
+                                  }
+                                },
+                                itemBuilder: (_) => const [
+                                      PopupMenuItem(
+                                          value: 'repeat',
+                                          child: Text('Repetir comida')),
+                                      PopupMenuItem(
+                                          value: 'delete',
+                                          child: Text('Borrar comida')),
+                                    ]))),
                 ],
             ]));
   }

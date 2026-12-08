@@ -7,7 +7,7 @@ El APK oficial usa `https://nutrilens-vision.elder0299.workers.dev`. El Worker s
 1. Genera una clave en [Groq Console](https://console.groq.com/keys).
 2. En [Workers & Pages](https://dash.cloudflare.com/), abre **nutrilens-vision → Settings → Variables and Secrets → Add**.
 3. Selecciona **Secret**, usa el nombre exacto `GROQ_API_KEY`, pega el valor y pulsa **Deploy**.
-4. Abre **Registrar comida → Identificar por foto**. Toma una foto o elige una de la galería. Revisa los ingredientes, quita los incorrectos y ajusta los gramos antes de guardar.
+4. Abre **Mi diario → Por foto**. Toma una foto o elige una de la galería. Revisa los ingredientes, quita los incorrectos y ajusta los gramos antes de guardar.
 
 El [estado del servidor](https://nutrilens-vision.elder0299.workers.dev/health) muestra si hay una clave cargada. Para comprobar su validez y la disponibilidad de tu cuota, analiza una foto. La clave vive únicamente en el Worker. Puedes revocarla en Groq.
 
@@ -25,4 +25,7 @@ El servicio público tiene límites aproximados de cuatro fotos por minuto por d
 
 ## Mantenimiento
 
-Ejecuta `node --test backend/tests/worker.test.mjs` desde la raíz con Node 22 o superior. Para publicar una actualización del Worker, usa la API de Cloudflare de carga de módulos con `backend/metadata.json` como parte `metadata` y `backend/worker.mjs` como módulo ES `worker.mjs`, conservando los secretos existentes. La APK también admite otro servidor HTTPS mediante `--dart-define=NUTRILENS_API_BASE_URL=https://tu-dominio`.
+Ejecuta `node --test backend/tests/worker.test.mjs` desde la raíz con Node 22 o superior. Para publicar una actualización del Worker, usa la API de Cloudflare de carga de módulos con `backend/metadata.json` como parte `metadata` y el módulo ES compilado como `worker.mjs`, conservando los secretos existentes. La APK también admite otro servidor HTTPS mediante `--dart-define=NUTRILENS_API_BASE_URL=https://tu-dominio`.
+
+
+La app y el servidor comparten las fichas de `backend/ingredients.json`. Para reunir el código y los datos antes de subir el Worker, ejecuta `npm exec --yes --package=esbuild@0.25.12 -- esbuild backend/worker.mjs --bundle --format=esm --target=es2022 --outfile=dist/worker.mjs`. Publica ese archivo con la configuración de `metadata.json`. La respuesta incluye un `catalog_id` opcional. Las coincidencias usan densidad energética de catálogo y los alimentos desconocidos conservan la estimación visual identificada como tal. [Validación con platos pesados](../docs/evaluacion.md)

@@ -1,3 +1,4 @@
+import 'package:nutrilens_ai/data/local/caribbean_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -20,6 +21,8 @@ class RecordingDatabase extends AppDatabase {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(loadCatalog);
   testWidgets('search a local dish, adjust a portion and save all ingredients',
       (tester) async {
     final db = RecordingDatabase();
@@ -51,5 +54,29 @@ void main() {
     expect(db.saved!.parts.length, 3);
     expect(db.saved!.parts.first.grams, 170);
     expect(db.remembered, isTrue);
+  });
+  testWidgets(
+      'review a photo match, correct frying and adjust a household portion',
+      (tester) async {
+    final db = RecordingDatabase();
+    final seed =
+        Meal('Plátano', [catalogPortion('tajada', 65, 65, fromPhoto: true)]);
+    await tester.pumpWidget(MaterialApp(
+        home: MealEditor(db, DateTime(2026, 12, 1), initial: seed)));
+    final change = find.text('¿Asado, cocido o frito?');
+    await tester.ensureVisible(change);
+    await tester.tap(change);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Plátano maduro asado'));
+    await tester.pumpAndSettle();
+    final plus = find.byTooltip('Añadir media porción de Plátano maduro asado');
+    await tester.ensureVisible(plus);
+    await tester.tap(plus);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Guardar en el diario'));
+    await tester.pumpAndSettle();
+    expect(db.saved!.parts.single.catalogId, 'maduro');
+    expect(db.saved!.parts.single.grams, closeTo(115, 0.001));
+    expect(db.saved!.parts.single.kcalHigh, closeTo(115 * 1.55, 0.001));
   });
 }

@@ -4,11 +4,14 @@ import '../../data/local/app_database.dart';
 import '../../data/local/caribbean_catalog.dart';
 import '../../domain/food/meal.dart';
 import 'products_screen.dart';
+import '../../core/theme.dart';
 
 class CatalogScreen extends StatefulWidget {
-  const CatalogScreen(this.db, {this.category = 'Almuerzo', super.key});
+  const CatalogScreen(this.db,
+      {this.category = 'Almuerzo', this.onSelect, super.key});
   final AppDatabase db;
   final String category;
+  final ValueChanged<Meal>? onSelect;
   @override
   State<CatalogScreen> createState() => _CatalogState();
 }
@@ -23,7 +26,37 @@ class _CatalogState extends State<CatalogScreen> {
   String tab = 'Platos';
   String filter = 'Todos';
   bool matches(String name) => searchKey(name).contains(searchKey(query));
-  void choose(Meal meal) => Navigator.pop(context, meal);
+  void choose(Meal meal) {
+    final select = widget.onSelect;
+    if (select == null) {
+      Navigator.pop(context, meal);
+    } else {
+      select(meal);
+    }
+  }
+
+  Future<void> products() async {
+    final food = await Navigator.push<Meal>(
+        context, MaterialPageRoute(builder: (_) => ProductsScreen(widget.db)));
+    if (food != null && mounted) choose(food);
+  }
+
+  Widget featured(Meal meal) => Card(
+      clipBehavior: Clip.antiAlias,
+      color: leaf,
+      child: InkWell(
+          onTap: () => choose(meal),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Image.asset('assets/arroz_fideos.webp',
+                height: 142, fit: BoxFit.cover, excludeFromSemantics: true),
+            Padding(
+                padding: const EdgeInsets.all(14),
+                child: Text(meal.title,
+                    style: sectionTitle.copyWith(
+                        color: Colors.white, fontSize: 23))),
+          ])));
+
   Widget tile(Meal meal, {String? subtitle}) => ListTile(
       title: Text(meal.title),
       subtitle: Text(subtitle ?? meal.parts.map((p) => p.name).join(' · ')),
@@ -101,10 +134,39 @@ class _CatalogState extends State<CatalogScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-      appBar: AppBar(title: const Text('Elegir alimento')),
+      appBar: widget.onSelect == null
+          ? AppBar(title: const Text('Catálogo'))
+          : null,
       body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
           children: [
+            Row(children: [
+              const Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    Text('Cocina de La Guajira'),
+                    Text('¿Qué comiste?', style: displayTitle)
+                  ])),
+              PopupMenuButton<String>(
+                  tooltip: 'Más formas de registrar',
+                  onSelected: (action) {
+                    if (action == 'barcode') {
+                      products();
+                    } else {
+                      custom();
+                    }
+                  },
+                  itemBuilder: (_) => const [
+                        PopupMenuItem(
+                            value: 'barcode',
+                            child: Text('Buscar o escanear producto empacado')),
+                        PopupMenuItem(
+                            value: 'custom',
+                            child: Text('Ingresar alimento propio')),
+                      ])
+            ]),
+            const SizedBox(height: 14),
             TextField(
                 onChanged: (s) => setState(() => query = s),
                 decoration: const InputDecoration(
@@ -118,40 +180,26 @@ class _CatalogState extends State<CatalogScreen> {
                     selected: tab == label,
                     onSelected: (_) => setState(() => tab = label))
             ]),
-            const Divider(),
-            TextButton.icon(
-                onPressed: () async {
-                  final item = await Navigator.push<Meal>(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => ProductsScreen(widget.db)));
-                  if (item != null && mounted) choose(item);
-                },
-                icon: const Icon(Icons.barcode_reader),
-                label: const Text('Buscar o escanear producto empacado')),
-            TextButton.icon(
-                onPressed: custom,
-                icon: const Icon(Icons.edit_outlined),
-                label: const Text('Ingresar alimento propio')),
             if (tab == 'Platos') ...[
-              Align(
-                  alignment: Alignment.centerLeft,
-                  child: FilterChip(
-                      label: const Text('Ideas económicas'),
-                      selected: budget,
-                      onSelected: (v) => setState(() => budget = v))),
-              DropdownButton<String>(
-                  value: filter,
-                  isExpanded: true,
-                  items: [
-                    for (final group in ['Todos', ...mealTimes])
-                      DropdownMenuItem(
-                          value: group,
-                          child: Text(group == 'Todos'
-                              ? 'Todos los momentos del día'
-                              : group))
-                  ],
-                  onChanged: (s) => setState(() => filter = s!)),
+              Wrap(
+                  spacing: 12,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    FilterChip(
+                        label: const Text('Económicos'),
+                        selected: budget,
+                        onSelected: (v) => setState(() => budget = v)),
+                    DropdownButton<String>(
+                        value: filter,
+                        items: [
+                          for (final group in ['Todos', ...mealTimes])
+                            DropdownMenuItem(
+                                value: group,
+                                child: Text(
+                                    group == 'Todos' ? 'Todo el día' : group))
+                        ],
+                        onChanged: (s) => setState(() => filter = s!)),
+                  ]),
               for (final group in {widget.category, ...mealTimes})
                 if ((filter == 'Todos' || filter == group) &&
                     (everydayMeals[group] ?? []).any(matchesMeal)) ...[
@@ -160,7 +208,10 @@ class _CatalogState extends State<CatalogScreen> {
                       child: Text(group,
                           style: Theme.of(context).textTheme.titleMedium)),
                   for (final m in everydayMeals[group]!.where(matchesMeal))
-                    tile(m)
+                    if (m == everydayMeals['Almuerzo']!.first)
+                      featured(m)
+                    else
+                      tile(m)
                 ],
               if (!everydayMeals.entries
                   .where((e) => filter == 'Todos' || filter == e.key)

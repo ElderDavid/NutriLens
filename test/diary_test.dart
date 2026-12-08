@@ -7,6 +7,8 @@ import 'package:nutrilens_ai/data/remote/photo_estimator.dart';
 import 'package:nutrilens_ai/domain/food/meal.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(loadCatalog);
   setUpAll(() {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
@@ -78,6 +80,32 @@ void main() {
               ]
             }),
         throwsFormatException);
+  });
+  test(
+      'matched portions use local density after correcting grams or preparation',
+      () {
+    final portion = parsePhotoEstimate({
+      'estimate_kind': 'estimate',
+      'provider': 'groq',
+      'items': [
+        {
+          'name': 'Queso',
+          'catalog_id': 'queso',
+          'grams_low': 20,
+          'grams_high': 40,
+          'kcal_low': 1,
+          'kcal_high': 2
+        }
+      ]
+    }).single;
+    expect(portion.atGrams(100).kcalHigh, closeTo(303, 0.001));
+    expect(portion.fromPhoto, isTrue);
+    final changed = catalogPortion(
+        'maduro', portion.gramsLow, portion.gramsHigh,
+        fromPhoto: true);
+    expect(changed.gramsLow, 20);
+    expect(changed.kcalLow, closeTo(23, 0.001));
+    expect(Portion.fromJson(changed.toJson()).catalogId, 'maduro');
   });
   test('catalog covers four occasions and economical plates are usable offline',
       () {

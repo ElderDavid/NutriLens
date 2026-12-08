@@ -51,3 +51,21 @@ test('upstream rate limits, authentication and malformed output never create est
     assert.equal((await res.json()).items,undefined);
   }
 });
+
+test('known foods use the Colombian catalog and preserve the legacy range contract',()=>{
+  const [plate] = validateItems({items:[{...row,catalog_id:'queso',kcal_low:0,kcal_high:1}]});
+  assert.equal(plate.name,'Queso costeño');
+  assert.equal(plate.kcal_low,Math.floor(303*row.grams_low/100));
+  assert.equal(plate.kcal_high,Math.ceil(303*row.grams_high/100));
+  assert.deepEqual(validateItems({items:[{...row,catalog_id:'extra'}]}),[row]);
+});
+
+test('the evaluation penalizes missed foods and counts interval width',async()=>{
+  const {evaluate}=await import('../evaluate.mjs');
+  const refs=[{id:'test',kcal:110,parts:[{id:'one',grams:100,aliases:['Prueba']},{id:'two',grams:50}]}];
+  const metrics=evaluate(refs,{test:{estimate_kind:'estimate',items:[row]}});
+  assert.equal(metrics.recall,0.5);
+  assert.equal(metrics.meanAbsoluteGramsPerReference,25);
+  assert.equal(metrics.kcalIntervalCoverage,1);
+  assert.equal(metrics.meanIntervalWidthKcal,60);
+});

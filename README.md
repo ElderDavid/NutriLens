@@ -6,13 +6,13 @@ Diario alimentario para Android con comidas cotidianas de La Guajira, búsqueda 
 
 ## Registrar una comida
 
-Desde **Diario → Registrar comida**, elige desayuno, almuerzo, cena o merienda. Añade un plato, ingredientes sueltos o un alimento propio. Toca una porción para cambiar sus gramos o multiplicar la cantidad. Marca **Guardar en Mis platos** para repetir tu combinación. El diario permite consultar fechas anteriores, editar o borrar comidas y ver la suma de los rangos de kcal consumidas.
+Desde **Mi diario**, toca **Por catálogo** o **Por foto**. Confirma desayuno, almuerzo, cena o merienda antes de guardar. Añade un plato, ingredientes sueltos o un alimento propio. Toca una porción para cambiar sus gramos o multiplicar la cantidad. Marca **Guardar en Mis platos** para repetir tu combinación. El diario permite consultar fechas anteriores, editar o borrar comidas y ver la suma de los rangos de kcal consumidas.
 
-El catálogo local incluye arroz de fideos con queso y tajadas, carne guisada, guineo cocido, bollos, pescado con patacón, maduro con queso, salchipapas y otras comidas de casa y de barrio. **Ideas económicas** filtra combinaciones sencillas. Los productos empacados se consultan por nombre o código de barras en Open Food Facts y se conservan en caché. [Criterios y fuentes del catálogo](docs/catalogo.md)
+El catálogo local incluye arroz de fideos con queso y tajadas, carne guisada, guineo cocido, bollos, pescado con patacón, maduro con queso, salchipapas y otras comidas de casa y de barrio. **Económicos** filtra combinaciones sencillas. Los productos empacados se consultan por nombre o código de barras en Open Food Facts y se conservan en caché. [Criterios y fuentes del catálogo](docs/catalogo.md)
 
 ## Activar las fotos
 
-El servidor de la APK ya está publicado. Añade **GROQ_API_KEY** como **Secret** en el Worker **nutrilens-vision** y despliega el cambio. La cámara y la galería están en **Registrar comida → Identificar por foto**. Cada resultado requiere revisión y confirmación antes de guardarse. [Activación paso a paso y privacidad](backend/README.md)
+El servidor de la APK ya está publicado. Añade **GROQ_API_KEY** como **Secret** en el Worker **nutrilens-vision** y despliega el cambio. La cámara y la galería están en **Mi diario → Por foto**. Cada resultado requiere revisión y confirmación antes de guardarse. [Activación paso a paso y privacidad](backend/README.md)
 
 ## Proyecto y pruebas
 

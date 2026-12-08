@@ -1,0 +1,329 @@
+{
+  "arroz": {
+    "name": "Arroz blanco cocido",
+    "measure": "½ taza",
+    "grams": 85,
+    "low": 161,
+    "high": 161,
+    "tcac": "A009"
+  },
+  "fideo": {
+    "name": "Arroz de fideos",
+    "measure": "½ taza",
+    "grams": 85,
+    "low": 135,
+    "high": 185
+  },
+  "coco": {
+    "name": "Arroz con coco",
+    "measure": "½ taza",
+    "grams": 85,
+    "low": 155,
+    "high": 235
+  },
+  "carne": {
+    "name": "Carne asada",
+    "measure": "1 presa sin hueso",
+    "grams": 100,
+    "low": 175,
+    "high": 260
+  },
+  "desmechada": {
+    "name": "Carne desmechada en hogao",
+    "measure": "½ taza",
+    "grams": 100,
+    "low": 145,
+    "high": 230
+  },
+  "molida": {
+    "name": "Carne molida guisada",
+    "measure": "½ taza",
+    "grams": 100,
+    "low": 165,
+    "high": 260
+  },
+  "guiso": {
+    "name": "Carne guisada con su salsa",
+    "measure": "1 cucharón",
+    "grams": 120,
+    "low": 135,
+    "high": 225
+  },
+  "pollo": {
+    "name": "Pechuga a la plancha",
+    "measure": "1 filete",
+    "grams": 110,
+    "low": 150,
+    "high": 195
+  },
+  "pollog": {
+    "name": "Pollo guisado",
+    "measure": "1 presa sin hueso",
+    "grams": 100,
+    "low": 140,
+    "high": 220
+  },
+  "pescado": {
+    "name": "Pescado frito",
+    "measure": "1 filete sin espinas",
+    "grams": 120,
+    "low": 170,
+    "high": 270
+  },
+  "pescadog": {
+    "name": "Pescado guisado",
+    "measure": "1 filete con salsa",
+    "grams": 120,
+    "low": 110,
+    "high": 180
+  },
+  "tajada": {
+    "name": "Tajadas de plátano maduro",
+    "measure": "3 tajadas",
+    "grams": 65,
+    "low": 210,
+    "high": 320
+  },
+  "patacon": {
+    "name": "Patacón",
+    "measure": "1 unidad",
+    "grams": 45,
+    "low": 220,
+    "high": 330
+  },
+  "maduro": {
+    "name": "Plátano maduro asado",
+    "measure": "½ unidad",
+    "grams": 100,
+    "low": 115,
+    "high": 155
+  },
+  "guineo": {
+    "name": "Guineo verde cocido (cayeye sin adiciones)",
+    "measure": "1 guineo",
+    "grams": 85,
+    "low": 85,
+    "high": 125
+  },
+  "yuca": {
+    "name": "Yuca cocida",
+    "measure": "1 trozo",
+    "grams": 90,
+    "low": 105,
+    "high": 160
+  },
+  "papa": {
+    "name": "Papa cocida",
+    "measure": "1 unidad pequeña",
+    "grams": 80,
+    "low": 70,
+    "high": 95
+  },
+  "papas": {
+    "name": "Papas a la francesa",
+    "measure": "1 puñado",
+    "grams": 80,
+    "low": 240,
+    "high": 340
+  },
+  "queso": {
+    "name": "Queso costeño",
+    "measure": "1 tajada",
+    "grams": 30,
+    "low": 303,
+    "high": 303,
+    "tcac": "G018"
+  },
+  "mantequilla": {
+    "name": "Mantequilla",
+    "measure": "1 cucharadita",
+    "grams": 5,
+    "low": 700,
+    "high": 750
+  },
+  "aceite": {
+    "name": "Aceite adicional",
+    "measure": "1 cucharadita",
+    "grams": 5,
+    "low": 880,
+    "high": 900
+  },
+  "suero": {
+    "name": "Suero costeño",
+    "measure": "1 cucharada",
+    "grams": 15,
+    "low": 120,
+    "high": 235
+  },
+  "arepa": {
+    "name": "Arepa de maíz asada",
+    "measure": "1 mediana",
+    "grams": 65,
+    "low": 162,
+    "high": 162,
+    "tcac": "A006"
+  },
+  "arepah": {
+    "name": "Arepa de huevo frita",
+    "measure": "1 unidad",
+    "grams": 110,
+    "low": 225,
+    "high": 340
+  },
+  "bollo": {
+    "name": "Bollo limpio de maíz",
+    "measure": "½ bollo",
+    "grams": 75,
+    "low": 120,
+    "high": 190
+  },
+  "bolloy": {
+    "name": "Bollo de yuca",
+    "measure": "½ bollo",
+    "grams": 75,
+    "low": 130,
+    "high": 195
+  },
+  "huevo": {
+    "name": "Huevo cocido",
+    "measure": "1 unidad",
+    "grams": 50,
+    "low": 145,
+    "high": 145,
+    "tcac": "J003"
+  },
+  "revuelto": {
+    "name": "Huevo perico con tomate y cebolla",
+    "measure": "1 huevo preparado",
+    "grams": 65,
+    "low": 130,
+    "high": 200
+  },
+  "frito": {
+    "name": "Huevo frito",
+    "measure": "1 unidad",
+    "grams": 55,
+    "low": 208,
+    "high": 208,
+    "tcac": "J006"
+  },
+  "lenteja": {
+    "name": "Lentejas guisadas",
+    "measure": "½ taza",
+    "grams": 100,
+    "low": 90,
+    "high": 150
+  },
+  "frijol": {
+    "name": "Fríjoles guisados",
+    "measure": "½ taza",
+    "grams": 100,
+    "low": 85,
+    "high": 155
+  },
+  "ensalada": {
+    "name": "Ensalada de tomate, cebolla y repollo",
+    "measure": "½ taza",
+    "grams": 65,
+    "low": 20,
+    "high": 45
+  },
+  "sanduche": {
+    "name": "Sánduche de jamón y queso",
+    "measure": "1 unidad",
+    "grams": 120,
+    "low": 205,
+    "high": 310
+  },
+  "salchipapa": {
+    "name": "Salchipapa con salchicha y salsas",
+    "measure": "1 porción individual",
+    "grams": 300,
+    "low": 200,
+    "high": 340
+  },
+  "pizza": {
+    "name": "Pizza de queso o jamón",
+    "measure": "1 tajada",
+    "grams": 100,
+    "low": 220,
+    "high": 325
+  },
+  "perro": {
+    "name": "Perro caliente con salsas",
+    "measure": "1 unidad",
+    "grams": 180,
+    "low": 210,
+    "high": 335
+  },
+  "hamburguesa": {
+    "name": "Hamburguesa con carne, pan y salsa",
+    "measure": "1 unidad",
+    "grams": 220,
+    "low": 205,
+    "high": 310
+  },
+  "empanada": {
+    "name": "Empanada de carne frita",
+    "measure": "1 unidad",
+    "grams": 75,
+    "low": 215,
+    "high": 325
+  },
+  "caldo": {
+    "name": "Caldo de costilla con papa",
+    "measure": "1 taza",
+    "grams": 240,
+    "low": 40,
+    "high": 95
+  },
+  "sopa": {
+    "name": "Sopa de verduras con pollo",
+    "measure": "1 taza",
+    "grams": 240,
+    "low": 35,
+    "high": 80
+  },
+  "banano": {
+    "name": "Banano maduro",
+    "measure": "1 pequeño sin cáscara",
+    "grams": 85,
+    "low": 80,
+    "high": 100
+  },
+  "papaya": {
+    "name": "Papaya picada",
+    "measure": "1 taza",
+    "grams": 140,
+    "low": 35,
+    "high": 50
+  },
+  "jugo": {
+    "name": "Jugo de fruta en agua con azúcar",
+    "measure": "1 vaso",
+    "grams": 240,
+    "low": 30,
+    "high": 65
+  },
+  "cafe": {
+    "name": "Café con leche sin azúcar",
+    "measure": "1 pocillo",
+    "grams": 120,
+    "low": 20,
+    "high": 55
+  },
+  "azucar": {
+    "name": "Azúcar",
+    "measure": "1 cucharadita",
+    "grams": 4,
+    "low": 385,
+    "high": 405
+  },
+  "agua": {
+    "name": "Agua",
+    "measure": "1 vaso",
+    "grams": 240,
+    "low": 0,
+    "high": 0
+  }
+}

@@ -12,6 +12,11 @@ El catálogo parte de las comidas que describió el usuario y de referencias loc
 
 Cada entrada guarda una medida casera de referencia, un peso comestible aproximado y un intervalo orientativo de kcal por 100 g. Se suman los extremos de los ingredientes después de ajustar sus porciones. El aceite absorbido, las salsas, el corte de la carne y el tamaño del plato cambian el resultado. En preparaciones completas como la salchipapa, el intervalo ya incluye sus ingredientes habituales.
 
-Los pesos domésticos y los intervalos son estimaciones editoriales del MVP. Las fuentes locales documentan las comidas. La validación nutricional de cada receta y su correspondencia con fichas de composición queda pendiente. La tabla colombiana del ICBF es la referencia para esa revisión. [Tabla de composición de alimentos colombianos](https://www.icbf.gov.co/tabla-de-composicion-de-alimentos-colombianos-tcac)
+Los pesos domésticos son orientativos. Cinco alimentos usan las densidades de la TCAC indicadas abajo. Para los demás, los intervalos de receta son estimaciones editoriales. Las fuentes locales documentan las comidas. Las recetas locales con intervalos editoriales siguen pendientes de validación independiente. La tabla colombiana del ICBF es la referencia para esa revisión. [Tabla de composición de alimentos colombianos](https://www.icbf.gov.co/tabla-de-composicion-de-alimentos-colombianos-tcac)
 
 El filtro **Ideas económicas** reúne combinaciones con alimentos de despensa, huevo, granos, maíz y plátano. Los precios dependen del municipio y la temporada.
+
+
+## Fichas contrastadas
+
+Comparamos la preparación y la columna de energía por 100 g de parte comestible de la TCAC de 2018. La arepa de maíz asada (A006) aporta 162 kcal y el arroz blanco pulido cocido (A009), 161. El queso costeño semiduro (G018) aporta 303 kcal. El huevo entero cocido (J003) aporta 145 y el frito (J006), 208. La app usa esos valores para las preparaciones correspondientes, sin añadir automáticamente aceite o queso. Los gramos inferidos de una foto siguen siendo un intervalo. [TCAC de 2018, páginas impresas 42, 78 y 82](https://www.icbf.gov.co/system/files/tcac_web.pdf)
