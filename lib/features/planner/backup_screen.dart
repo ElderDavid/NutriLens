@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../../data/local/app_database.dart';
 import 'forms.dart';
-import 'voice_screen.dart' show plannerChannel;
+import '../../core/planner_channel.dart';
 
 class BackupScreen extends StatefulWidget {
   const BackupScreen(this.db, {super.key});

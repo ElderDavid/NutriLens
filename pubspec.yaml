@@ -1,7 +1,7 @@
 name: nutrilens_ai
 description: Diario alimentario offline con estimaciones nutricionales transparentes.
 publish_to: 'none'
-version: 0.5.0+6
+version: 0.5.1+7
 environment:
   sdk: '>=3.4.0 <4.0.0'
 dependencies:

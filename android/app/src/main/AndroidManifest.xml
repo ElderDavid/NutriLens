@@ -6,6 +6,13 @@
         android:label="NutriLens AI"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <provider
+            android:name=".TrialReportProvider"
+            android:authorities="${applicationId}.trialreports"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/trial_share_paths" />
+        </provider>
         <activity
             android:name=".MainActivity"
             android:exported="true"

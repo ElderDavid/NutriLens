@@ -9,6 +9,8 @@ import '../../domain/food/meal.dart';
 import '../../domain/food/weighed_item.dart';
 import '../planner/forms.dart';
 import 'plate_photo.dart';
+import 'trial_report.dart';
+import '../../core/planner_channel.dart';
 
 class PhotoTrials extends StatefulWidget {
   const PhotoTrials(this.db,
@@ -53,6 +55,54 @@ class _TrialsState extends State<PhotoTrials> {
         setState(() => error = e is StateError
             ? e.message
             : 'No se pudo analizar la foto. Vuelve a intentarlo.');
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> exportTrials(List<DataRowMap> rows) async {
+    if (busy || rows.isEmpty) return;
+    final method = await showModalBottomSheet<String>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (ctx) => SafeArea(
+            child: SingleChildScrollView(
+                child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                    child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Exportar pruebas',
+                              style: Theme.of(ctx).textTheme.titleLarge),
+                          Text(
+                              'El archivo JSON contiene todas las pruebas guardadas (${rows.length}), con fecha, nombres de platos y alimentos, pesos y estimaciones. Puedes adjuntarlo a un chat después de guardarlo.'),
+                          ListTile(
+                              leading: const Icon(Icons.share_outlined),
+                              title: const Text('Compartir archivo'),
+                              onTap: () => Navigator.pop(ctx, 'shareTrials')),
+                          ListTile(
+                              leading: const Icon(Icons.save_alt),
+                              title: const Text('Guardar archivo'),
+                              onTap: () => Navigator.pop(ctx, 'saveTrials')),
+                        ])))));
+    if (method == null || !mounted) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final result = await plannerChannel
+          .invokeMethod<bool>(method, {'report': encodeTrialReport(rows)});
+      if (mounted && result == true && method == 'saveTrials') {
+        message(context, 'Archivo de pruebas guardado.');
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => error =
+            'No se pudo exportar el archivo. Puedes volver a intentarlo.');
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -106,6 +156,10 @@ class _TrialsState extends State<PhotoTrials> {
                 return const Text('Aquí aparecerán las pruebas que guardes.');
               }
               return Column(children: [
+                OutlinedButton.icon(
+                    onPressed: busy ? null : () => exportTrials(s.data!),
+                    icon: const Icon(Icons.ios_share),
+                    label: const Text('Exportar pruebas')),
                 for (final row in s.data!)
                   Card(
                       child: ExpansionTile(

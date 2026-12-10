@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/services.dart';
+import 'package:nutrilens_ai/core/planner_channel.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -87,6 +89,52 @@ void main() {
     await db.restoreSnapshot(jsonEncode(legacy));
     expect(await db.trials(), isEmpty);
   });
+  testWidgets('share and save an agreed UTF-8 report for saved trials only',
+      (t) async {
+    final db = RecordingTrialDatabase();
+    await db.saveTrial('Arroz & plátano', [
+      WeighedItem('Queso', 32.5, low: 20, high: 30),
+      WeighedItem('Tajadas', 50),
+      WeighedItem('Guineo', 0, low: 40, high: 60)
+    ]);
+    final calls = <MethodCall>[];
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(plannerChannel, (call) async {
+      calls.add(call);
+      return true;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(plannerChannel, null));
+    await t.pumpWidget(MaterialApp(home: PhotoTrials(db)));
+    await t.pumpAndSettle();
+    final export = find.text('Exportar pruebas');
+    await t.ensureVisible(export);
+    await t.tap(export);
+    await t.pumpAndSettle();
+    expect(calls, isEmpty);
+    await t.tap(find.text('Compartir archivo'));
+    await t.pumpAndSettle();
+    expect(calls.single.method, 'shareTrials');
+    final report = jsonDecode(calls.single.arguments['report'] as String);
+    expect(report.keys, unorderedEquals(['format', 'trials']));
+    expect(report['format'], 'nutrilens.weighed-trials/1');
+    final trial = report['trials'].single;
+    expect(trial['dish'], 'Arroz & plátano');
+    expect(trial['date'], '2026-12-10');
+    expect(trial['foods'][0]['ai_minus_measured_g'], -7.5);
+    expect(trial['foods'][0]['within_range'], false);
+    expect(trial['foods'][1]['status'], 'missed');
+    expect(trial['foods'][1]['ai_low_g'], isNull);
+    expect(trial['foods'][2]['status'], 'extra');
+    expect(trial['foods'][2]['measured_g'], 0);
+    await t.tap(export);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Guardar archivo'));
+    await t.pumpAndSettle();
+    expect(calls.last.method, 'saveTrials');
+    expect(calls.last.arguments, calls.first.arguments);
+  });
+
   testWidgets('photo then measured grams, result and original range in history',
       (t) async {
     final db = RecordingTrialDatabase(), estimator = FakeEstimator();

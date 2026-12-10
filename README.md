@@ -14,6 +14,8 @@ El catálogo local incluye arroz de fideos con queso y tajadas, carne guisada, g
 
 En **Mi cocina → Prueba con báscula**, toma una foto o elige una de la galería. Pesa cada porción comestible por separado. Introduce los gramos, marca los alimentos que la IA añadió por error y agrega los que faltan. **Guardar y comparar** muestra el peso medido, el rango original estimado, la diferencia respecto al punto medio y si el peso cayó en el rango. Puedes volver a abrir o borrar la prueba desde el historial. El diario conserva su propio total de consumo.
 
+Al pie de **Mis comparaciones**, toca **Exportar pruebas**. Elige **Compartir archivo** para abrir el menú de Android o **Guardar archivo** para adjuntar el JSON a un chat. Se incluyen las pruebas de versiones anteriores. El informe contiene fecha, plato, alimentos, gramos medidos, rangos originales de la IA y diferencias. Las fotos, el perfil y el diario quedan fuera del archivo.
+
 Groq recibe la foto a través del mismo servidor que usa el diario. Los pesos se guardan en SQLite y se incluyen en las copias cifradas que tú exportes. El historial conserva las comparaciones sin archivar las imágenes ni enviar correcciones para entrenamiento.
 
 ## Activar las fotos

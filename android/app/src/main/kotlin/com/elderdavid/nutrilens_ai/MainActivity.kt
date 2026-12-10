@@ -42,6 +42,11 @@ class MainActivity : FlutterActivity() {
                     putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
                 }
                 "link" -> Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(grants or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                "saveTrials" -> Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "application/json"
+                    putExtra(Intent.EXTRA_TITLE, "NutriLens-pruebas.json")
+                }
                 "export" -> Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
                     type = "application/octet-stream"
@@ -51,7 +56,7 @@ class MainActivity : FlutterActivity() {
                 else -> null
             }
             if (intent == null) {
-                if (call.method !in setOf("linked","unlink","versions","push","pull","delete")) { result.notImplemented(); return@setMethodCallHandler }
+                if (call.method !in setOf("shareTrials","linked","unlink","versions","push","pull","delete")) { result.notImplemented(); return@setMethodCallHandler }
                 background(call, result, null)
             } else if (pending != null) {
                 result.error("busy","Hay otra operación en curso.",null)
@@ -80,6 +85,12 @@ class MainActivity : FlutterActivity() {
         io.execute {
             try {
                 val value: Any? = when(call.method) {
+                    "shareTrials" -> trialShareIntent(this, requireNotNull(call.argument<String>("report")))
+                    "saveTrials" -> {
+                        val report = requireNotNull(call.argument<String>("report"))
+                        requireNotNull(contentResolver.openOutputStream(requireNotNull(uri), "wt")).bufferedWriter(Charsets.UTF_8).use { it.write(report) }
+                        true
+                    }
                     "linked" -> folder()!=null
                     "link" -> {
                         val chosen = requireNotNull(uri)
@@ -117,7 +128,12 @@ class MainActivity : FlutterActivity() {
                     "delete" -> { check(Docs.deleteDocument(contentResolver, selected(call))); true }
                     else -> error("Unknown operation")
                 }
-                runOnUiThread { result.success(value) }
+                runOnUiThread {
+                    if (value is Intent) {
+                        try { startActivity(value); result.success(true) }
+                        catch (e: Exception) { result.error("share", "No se pudo abrir el menú de compartir.", null) }
+                    } else result.success(value)
+                }
             } catch (e: Exception) {
                 runOnUiThread { result.error("storage","Comprueba la contraseña, el archivo y el acceso al destino. Tamaño máximo: 8 MiB.",null) }
             }

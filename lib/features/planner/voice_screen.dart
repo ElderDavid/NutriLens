@@ -2,9 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../data/local/caribbean_catalog.dart';
+import '../../core/planner_channel.dart';
 import '../../domain/food/meal.dart';
-
-const plannerChannel = MethodChannel('nutrilens/planner');
 
 Set<String> _words(String s) => searchKey(s)
     .replaceAll(RegExp('[^a-z0-9ñ ]'), ' ')
