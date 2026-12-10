@@ -37,7 +37,7 @@ void main() {
   test('v2 upgrades with existing food and independently editable recipes',
       () async {
     await db.saveMeal(pot.forServings(1), day, 'Almuerzo', remember: true);
-    for (final table in ['shopping', 'recipes', 'habits']) {
+    for (final table in ['shopping', 'recipes', 'habits', 'photo_trials']) {
       await db.db.execute('DROP TABLE $table');
     }
     await db.db.setVersion(2);

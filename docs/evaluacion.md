@@ -1,5 +1,7 @@
 # Evaluación de las estimaciones por foto
 
+Para una comprobación individual, abre **Mi cocina → Prueba con báscula** en Android. Después de analizar la imagen, introduce los pesos medidos y pulsa **Guardar y comparar**. El historial conserva el rango original en gramos, junto con los alimentos omitidos o detectados de más.
+
 Reúne fotos cedidas para la evaluación, pesa por separado la parte comestible de cada componente servido y registra la receta, incluido el aceite utilizado. Calcula las kcal de referencia de la ración a partir de la receta pesada y sus fichas nutricionales. Reserva hogares y preparaciones completos para la evaluación final. Usa las mismas fotos y referencias para ambas versiones. Documenta modelo, fecha y versión del Worker. El diario no recopila imágenes para este fin.
 
 El evaluador trabaja localmente. El archivo de referencias contiene una lista de objetos con `id` de foto, `kcal` totales y `parts` con `id` de ingrediente, `grams` y `aliases` opcionales. Cada archivo de resultados contiene un objeto que asocia esos mismos identificadores de foto con las respuestas originales del servidor. Reúne apariciones del mismo ingrediente en una sola referencia. Define el criterio de equivalencia de nombres antes de comparar. Registra también las fotos que el servicio no pudo procesar y su tasa de fallos. Para una foto sin comida, usa cero kcal y una lista vacía de componentes.

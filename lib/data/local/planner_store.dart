@@ -33,7 +33,8 @@ const _backupTables = [
   'templates',
   'recipes',
   'shopping',
-  'habits'
+  'habits',
+  'photo_trials'
 ];
 String plannerDay(DateTime day) => day.toIso8601String().substring(0, 10);
 
@@ -101,7 +102,7 @@ extension PlannerStore on AppDatabase {
         await txn.insert('habits', row);
       });
   Future<String> snapshot() => db.transaction((txn) async => jsonEncode({
-        'format': 'nutrilens/1',
+        'format': 'nutrilens/2',
         'tables': {for (final t in _backupTables) t: await txn.query(t)}
       }));
   Future<void> clearPersonalData() => db.transaction((txn) async {
@@ -116,9 +117,13 @@ extension PlannerStore on AppDatabase {
     }
 
     check(data is Map &&
-        data['format'] == 'nutrilens/1' &&
+        ['nutrilens/1', 'nutrilens/2'].contains(data['format']) &&
         data['tables'] is Map);
-    final tables = data['tables'] as Map;
+    final tables = Map.of(data['tables'] as Map);
+    if (data['format'] == 'nutrilens/1') {
+      check(!tables.containsKey('photo_trials'));
+      tables['photo_trials'] = [];
+    }
     check(tables.length == _backupTables.length);
     await db.transaction((txn) async {
       for (final t in _backupTables) {
@@ -147,6 +152,7 @@ extension PlannerStore on AppDatabase {
                 check(v is num && v.isFinite);
             }
           }
+          if (t == 'photo_trials') AppDatabase.trialItems(row);
           if (row.containsKey('parts')) {
             final meal = AppDatabase._decode(row);
             check(meal.parts.isNotEmpty &&

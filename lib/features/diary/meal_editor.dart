@@ -6,6 +6,7 @@ import '../../data/local/app_database.dart';
 import '../../data/remote/photo_estimator.dart';
 import '../../domain/food/meal.dart';
 import 'catalog_screen.dart';
+import 'plate_photo.dart';
 import '../../core/theme.dart';
 import '../../data/local/caribbean_catalog.dart';
 
@@ -198,15 +199,9 @@ class _MealEditorState extends State<MealEditor> {
     if (src == null || !mounted) return;
     setState(() => busy = true);
     try {
-      final pic = await ImagePicker().pickImage(
-          source: src,
-          maxHeight: 900,
-          maxWidth: 900,
-          imageQuality: 85,
-          requestFullMetadata: false);
+      final pic = await pickPlatePhoto(src);
       if (pic == null) return;
-      final items =
-          await const BackendPhotoEstimator().estimate(File(pic.path));
+      final items = await const BackendPhotoEstimator().estimate(pic);
       if (!mounted) return;
       if (items.isEmpty) {
         message(
@@ -214,7 +209,7 @@ class _MealEditorState extends State<MealEditor> {
         return;
       }
       setState(() {
-        preview = File(pic.path);
+        preview = pic;
         parts.addAll(items);
       });
       message(

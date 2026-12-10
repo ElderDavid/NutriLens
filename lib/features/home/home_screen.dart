@@ -6,6 +6,7 @@ import '../../data/local/app_database.dart';
 import '../../domain/food/meal.dart';
 import '../diary/catalog_screen.dart';
 import '../diary/meal_editor.dart';
+import '../diary/photo_trials.dart';
 import '../profile/profile_screen.dart';
 import '../weight/weight_screen.dart';
 import '../planner/backup_screen.dart';
@@ -109,6 +110,12 @@ class _HomeState extends State<HomeScreen> {
         detail: 'Antojos, sueño y actividad',
         icon: Icons.insights_outlined,
         page: HabitsScreen(db, day)
+      ),
+      (
+        label: 'Prueba con báscula',
+        detail: 'Comparar la foto con los gramos pesados',
+        icon: Icons.balance_outlined,
+        page: PhotoTrials(db)
       ),
       (
         label: 'Mis datos',

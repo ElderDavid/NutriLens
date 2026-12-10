@@ -10,6 +10,12 @@ Desde **Mi diario**, toca **Por catálogo** o **Por foto**. Confirma desayuno, a
 
 El catálogo local incluye arroz de fideos con queso y tajadas, carne guisada, guineo cocido, bollos, pescado con patacón, maduro con queso, salchipapas y otras comidas de casa y de barrio. **Económicos** filtra combinaciones sencillas. Los productos empacados se consultan por nombre o código de barras en Open Food Facts y se conservan en caché. [Criterios y fuentes del catálogo](docs/catalogo.md)
 
+## Comparar una foto con la báscula
+
+En **Mi cocina → Prueba con báscula**, toma una foto o elige una de la galería. Pesa cada porción comestible por separado. Introduce los gramos, marca los alimentos que la IA añadió por error y agrega los que faltan. **Guardar y comparar** muestra el peso medido, el rango original estimado, la diferencia respecto al punto medio y si el peso cayó en el rango. Puedes volver a abrir o borrar la prueba desde el historial. El diario conserva su propio total de consumo.
+
+Groq recibe la foto a través del mismo servidor que usa el diario. Los pesos se guardan en SQLite y se incluyen en las copias cifradas que tú exportes. El historial conserva las comparaciones sin archivar las imágenes ni enviar correcciones para entrenamiento.
+
 ## Activar las fotos
 
 El servidor de la APK ya está publicado. Añade **GROQ_API_KEY** como **Secret** en el Worker **nutrilens-vision** y despliega el cambio. La cámara y la galería están en **Mi diario → Por foto**. Cada resultado requiere revisión y confirmación antes de guardarse. [Activación paso a paso y privacidad](backend/README.md)
@@ -41,7 +47,7 @@ Las metas del perfil son orientativas para adultos y el diario funciona también
 
 ## Copias y sincronización
 
-Desde **Mi cocina → Mis datos**, exporta o importa un archivo cifrado con una contraseña de al menos diez caracteres. Guarda esa contraseña por separado para poder recuperar los datos. La copia incluye perfil, pesos, comidas, platos guardados, recetas, compras y hábitos. La caché de productos y las fotos quedan fuera.
+Desde **Mi cocina → Mis datos**, exporta o importa un archivo cifrado con una contraseña de al menos diez caracteres. Guarda esa contraseña por separado para poder recuperar los datos. La copia incluye perfil, pesos, comidas, platos guardados, recetas, compras, hábitos y pruebas con báscula. La caché de productos y las fotos quedan fuera.
 
 La sincronización es manual y optativa. Vincula una carpeta compartida desde el selector de Android, publica una versión y restaura esa versión en el otro teléfono. Usa un proveedor que permita seleccionar carpetas compartidas, o transfiere el archivo con Exportar e Importar. Una carpeta local solo sirve a ese dispositivo. Cada publicación crea una copia independiente. Restaurar sustituye todos los registros locales tras pedir confirmación, sin fusionar cambios de dos teléfonos. La disponibilidad de archivos entre dispositivos depende del proveedor.
 

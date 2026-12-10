@@ -128,7 +128,7 @@ class _BackupState extends State<BackupScreen> {
               op, {'password': pass, 'id': version?['id']});
           if (s == null || !mounted) return;
           if (!await confirm(context, '¿Reemplazar los datos de este teléfono?',
-              'La copia sustituirá el diario, perfil, peso, recetas, favoritos, compras y hábitos locales. Puedes exportar primero tus datos actuales.',
+              'La copia sustituirá el diario, perfil, peso, recetas, favoritos, compras, hábitos y pruebas con báscula locales. Puedes exportar primero tus datos actuales.',
               action: 'Restaurar')) {
             return;
           }

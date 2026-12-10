@@ -1,5 +1,6 @@
 import 'dart:convert';
 import '../../domain/food/meal.dart';
+import '../../domain/food/weighed_item.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
@@ -17,10 +18,11 @@ class AppDatabase {
     final path = _pathOverride ??
         p.join((await getApplicationDocumentsDirectory()).path,
             'nutrilens.sqlite');
-    _db = await openDatabase(path, version: 3,
+    _db = await openDatabase(path, version: 4,
         onUpgrade: (db, old, version) async {
       if (old < 2) await _createDiary(db);
       if (old < 3) await _createPlanner(db);
+      if (old < 4) await _createTrials(db);
     }, onCreate: (database, version) async {
       await database.execute('''CREATE TABLE profile (
           id INTEGER PRIMARY KEY CHECK(id = 1), age INTEGER, height_cm REAL,
@@ -39,7 +41,32 @@ class AppDatabase {
           measured_at TEXT NOT NULL, note TEXT)''');
       await _createDiary(database);
       await _createPlanner(database);
+      await _createTrials(database);
     });
+  }
+
+  static Future<void> _createTrials(Database db) =>
+      db.execute('''CREATE TABLE photo_trials (
+    id INTEGER PRIMARY KEY, title TEXT NOT NULL, measured_at TEXT NOT NULL, comparisons TEXT NOT NULL)''');
+
+  Future<void> saveTrial(String title, List<WeighedItem> items) async {
+    if (items.isEmpty) throw const FormatException('Añade un alimento');
+    await db.insert('photo_trials', {
+      'title': title,
+      'measured_at': DateTime.now().toIso8601String(),
+      'comparisons': jsonEncode(items.map((item) => item.toJson()).toList())
+    });
+  }
+
+  Future<List<DataRowMap>> trials() =>
+      db.query('photo_trials', orderBy: 'id DESC');
+
+  static List<WeighedItem> trialItems(DataRowMap row) {
+    final items = (jsonDecode(row['comparisons'] as String) as List)
+        .map((item) => WeighedItem.fromJson(item as Map<String, dynamic>))
+        .toList();
+    if (items.isEmpty) throw const FormatException('Prueba sin alimentos');
+    return items;
   }
 
   Future<List<Map<String, Object?>>> foods(String query) => db.query('foods',
