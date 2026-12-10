@@ -8,6 +8,10 @@ import '../diary/catalog_screen.dart';
 import '../diary/meal_editor.dart';
 import '../profile/profile_screen.dart';
 import '../weight/weight_screen.dart';
+import '../planner/backup_screen.dart';
+import '../planner/lists_screen.dart';
+import '../planner/recipes_screen.dart';
+import '../planner/voice_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({required this.database, super.key});
@@ -79,6 +83,57 @@ class _HomeState extends State<HomeScreen> {
     }
   }
 
+  Future<void> voice() async {
+    final meal = await Navigator.push<Meal>(
+        context, MaterialPageRoute(builder: (_) => const VoiceScreen()));
+    if (meal != null && mounted) await editor(initial: meal);
+  }
+
+  Widget planner() {
+    final db = widget.database;
+    final items = <({String label, String detail, IconData icon, Widget page})>[
+      (
+        label: 'Mis recetas',
+        detail: 'Ingredientes y porciones',
+        icon: Icons.menu_book_outlined,
+        page: RecipesScreen(db, day)
+      ),
+      (
+        label: 'Compras',
+        detail: 'Productos y cantidades',
+        icon: Icons.shopping_basket_outlined,
+        page: ShoppingScreen(db)
+      ),
+      (
+        label: 'Hábitos',
+        detail: 'Antojos, sueño y actividad',
+        icon: Icons.insights_outlined,
+        page: HabitsScreen(db, day)
+      ),
+      (
+        label: 'Mis datos',
+        detail: 'Copias cifradas y sincronización',
+        icon: Icons.folder_outlined,
+        page: BackupScreen(db)
+      ),
+    ];
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      const Text('Mi cocina', style: displayTitle),
+      for (final item in items)
+        Card(
+            child: ListTile(
+                leading: Icon(item.icon),
+                title: Text(item.label),
+                subtitle: Text(item.detail),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () async {
+                  await Navigator.push(
+                      context, MaterialPageRoute(builder: (_) => item.page));
+                  if (mounted) await refresh();
+                }))
+    ]);
+  }
+
   Future<void> remove(DiaryMeal e) async {
     final yes = await showDialog<bool>(
         context: context,
@@ -123,6 +178,7 @@ class _HomeState extends State<HomeScreen> {
             if (saved && mounted) setState(() => tab = 0);
           }),
         2 => WeightScreen(database: widget.database),
+        3 => planner(),
         _ => diary(),
       },
       bottomNavigationBar: NavigationBar(
@@ -134,7 +190,9 @@ class _HomeState extends State<HomeScreen> {
             NavigationDestination(
                 icon: Icon(Icons.restaurant_menu), label: 'Catálogo'),
             NavigationDestination(
-                icon: Icon(Icons.monitor_weight_outlined), label: 'Peso')
+                icon: Icon(Icons.monitor_weight_outlined), label: 'Peso'),
+            NavigationDestination(
+                icon: Icon(Icons.kitchen_outlined), label: 'Mi cocina')
           ]));
   Widget diary() {
     final today = DateUtils.isSameDay(day, DateTime.now());
@@ -204,6 +262,10 @@ class _HomeState extends State<HomeScreen> {
                     onPressed: browse,
                     icon: const Icon(Icons.menu_book_outlined),
                     label: const Text('Por catálogo')),
+                OutlinedButton.icon(
+                    onPressed: voice,
+                    icon: const Icon(Icons.mic_none),
+                    label: const Text('Por voz')),
               ]),
               const SizedBox(height: 24),
               Text(today ? 'Comidas de hoy' : 'Comidas del día',

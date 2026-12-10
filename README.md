@@ -28,11 +28,21 @@ flutter run
 
 El código está organizado en dominio, almacenamiento SQLite, adaptadores remotos y pantallas de diario, perfil y peso. La migración desde la base inicial conserva los registros. El workflow compila un APK de cada cambio en main y publica el adjunto permanente al crear una etiqueta v*. Las versiones distribuidas desde 0.2 usan una firma persistente guardada en secretos de GitHub Actions. Android podría rechazar la actualización directa desde una APK 0.1 con firma temporal. Desinstalar borra los datos locales.
 
-## Nutrición y próximos pasos
+## Nutrición y privacidad
 
 Las metas del perfil son orientativas para adultos y el diario funciona también sin configurar una meta. La variación en recetas y porciones limita la precisión de las estimaciones. El perfil, el peso, los favoritos y el diario se guardan localmente.
 
-- **Voz y recetas**. Revisar una transcripción antes de añadir ingredientes y calcular porciones por receta.
-- **Compras**. Convertir recetas elegidas en una lista editable por cantidades.
-- **Antojos, sueño y actividad**. Incorporar registros opcionales y tendencias descriptivas.
-- **Sincronización opcional**. Diseñar exportación, borrado y consentimiento antes de añadir copias remotas.
+## Voz, recetas, compras y hábitos
+
+- **Diario → Por voz** abre el dictado de Android en español de Colombia. También puedes escribir. Corrige la transcripción, elige los ingredientes sugeridos y ajusta las cantidades antes de guardar. El reconocedor instalado decide si puede funcionar sin conexión.
+- **Mi cocina → Mis recetas** guarda los ingredientes y gramos de toda la preparación, los pasos opcionales y el número de porciones. Puedes registrar una fracción de la receta y revisar el rango de kcal en el diario del día seleccionado.
+- **Mi cocina → Compras** reúne las cantidades pendientes de un mismo ingrediente al añadir recetas. Cambia cantidades o unidades, añade otros productos y marca lo que compraste. Los pesos de alimentos cocidos corresponden a la preparación registrada.
+- **Mi cocina → Hábitos** permite registrar varios antojos o actividades y un total de sueño por fecha. El resumen semanal usa los días con sueño registrado para calcular el promedio.
+
+## Copias y sincronización
+
+Desde **Mi cocina → Mis datos**, exporta o importa un archivo cifrado con una contraseña de al menos diez caracteres. Guarda esa contraseña por separado para poder recuperar los datos. La copia incluye perfil, pesos, comidas, platos guardados, recetas, compras y hábitos. La caché de productos y las fotos quedan fuera.
+
+La sincronización es manual y optativa. Vincula una carpeta compartida desde el selector de Android, publica una versión y restaura esa versión en el otro teléfono. Usa un proveedor que permita seleccionar carpetas compartidas, o transfiere el archivo con Exportar e Importar. Una carpeta local solo sirve a ese dispositivo. Cada publicación crea una copia independiente. Restaurar sustituye todos los registros locales tras pedir confirmación, sin fusionar cambios de dos teléfonos. La disponibilidad de archivos entre dispositivos depende del proveedor.
+
+Las copias usan AES-256-GCM con contraseña derivada mediante PBKDF2, sal e IV aleatorios y un límite de 8 MiB de datos por archivo antes del cifrado. NutriLens no guarda la contraseña. Puedes borrar una versión de la carpeta, desvincularla o borrar los datos del teléfono por separado. Los archivos exportados por separado se eliminan desde el gestor de archivos. El procesamiento por foto y las pruebas de precisión se documentan en [Evaluación de las estimaciones](docs/evaluacion.md).

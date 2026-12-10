@@ -4,6 +4,8 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
+part 'planner_store.dart';
+
 class AppDatabase {
   AppDatabase({String? pathOverride}) : _pathOverride = pathOverride;
 
@@ -15,27 +17,29 @@ class AppDatabase {
     final path = _pathOverride ??
         p.join((await getApplicationDocumentsDirectory()).path,
             'nutrilens.sqlite');
-    _db = await openDatabase(path,
-        version: 2,
-        onUpgrade: (db, old, version) => _createDiary(db),
-        onCreate: (database, version) async {
-          await database.execute('''CREATE TABLE profile (
+    _db = await openDatabase(path, version: 3,
+        onUpgrade: (db, old, version) async {
+      if (old < 2) await _createDiary(db);
+      if (old < 3) await _createPlanner(db);
+    }, onCreate: (database, version) async {
+      await database.execute('''CREATE TABLE profile (
           id INTEGER PRIMARY KEY CHECK(id = 1), age INTEGER, height_cm REAL,
           weight_kg REAL, formula_sex TEXT, activity TEXT NOT NULL DEFAULT 'sedentary',
           goal_low INTEGER, goal_high INTEGER, goal_kcal INTEGER, updated_at TEXT NOT NULL)''');
-          await database.execute('''CREATE TABLE foods (
+      await database.execute('''CREATE TABLE foods (
           id INTEGER PRIMARY KEY AUTOINCREMENT, barcode TEXT UNIQUE, name TEXT NOT NULL,
           brand TEXT, kcal_100g REAL NOT NULL, protein_100g REAL NOT NULL,
           carbs_100g REAL NOT NULL, fat_100g REAL NOT NULL, source TEXT NOT NULL)''');
-          await database.execute('''CREATE TABLE diary_entries (
+      await database.execute('''CREATE TABLE diary_entries (
           id INTEGER PRIMARY KEY AUTOINCREMENT, food_id INTEGER, label TEXT NOT NULL,
           grams REAL NOT NULL, kcal REAL NOT NULL, logged_at TEXT NOT NULL,
           FOREIGN KEY(food_id) REFERENCES foods(id))''');
-          await database.execute('''CREATE TABLE weights (
+      await database.execute('''CREATE TABLE weights (
           id INTEGER PRIMARY KEY AUTOINCREMENT, kg REAL NOT NULL,
           measured_at TEXT NOT NULL, note TEXT)''');
-          await _createDiary(database);
-        });
+      await _createDiary(database);
+      await _createPlanner(database);
+    });
   }
 
   Future<List<Map<String, Object?>>> foods(String query) => db.query('foods',
